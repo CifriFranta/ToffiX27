@@ -10,7 +10,7 @@
 // Priklad:
 //   node make-platform.mjs "%LOCALAPPDATA%/Arduino15/packages/rp2040/hardware/rp2040/6.3.0" "../FW_ToffiX27_V0.04_261203" 0.4.0
 
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 /// deska Philhoweru, ze ktere se vychazi
@@ -26,6 +26,11 @@ const FIXED_OPTIONS = {
 };
 /// nahrada {runtime.platform.path} v platform.txt Philhoweru
 const CORE_PLATFORM_PATH = 'toffi.core.platform.path';
+/// vlastnosti mimo preklad (nahravani, hledani portu, ladeni): Arduino v nich nezna build.core.path, takze cesta k jadru
+/// by se nedosadila - pouzivaji {runtime.platform.path} = slozka balicku a soubory z jadra si balicek nese sam
+const OUTSIDE_BUILD = /^(discovery|pluggable_discovery|debug|tools)\./;
+/// soubory jadra, ktere potrebuji vlastnosti mimo preklad (cesty relativne ke slozce jadra)
+const COPIED_FROM_CORE = ['tools/uf2conv.py', 'tools/espota.py', 'tools/pluggable_discovery.py', 'tools/pyserial'];
 
 const [philhowerDir, versionDir, packageVersion] = process.argv.slice(2);
 if (!philhowerDir || !versionDir || !/^\d+\.\d+\.\d+$/.test(packageVersion || '')) {
@@ -102,15 +107,19 @@ let platform = readFileSync(join(philhowerDir, 'platform.txt'), 'utf8').replace(
 platform = platform
   .replace(/^name=.*$/m, `name=${BOARD_NAME}`)
   .replace(/^version=.*$/m, `version=${packageVersion}`)
-  .replaceAll('{runtime.platform.path}', `{${CORE_PLATFORM_PATH}}`);
+  .split('\n')
+  .map((line) => (OUTSIDE_BUILD.test(line) ? line : line.replaceAll('{runtime.platform.path}', `{${CORE_PLATFORM_PATH}}`)))
+  .join('\n');
 if (/^recipe\.hooks\.prebuild\./m.test(platform)) {
   console.error('platform.txt Philhoweru uz ma recipe.hooks.prebuild - upravit cislovani kontroly jadra');
   process.exit(1);
 }
 platform = [
   '# Platforma Toffi X27 - vyrobeno skriptem tools/make-platform.mjs, rucne neupravovat.',
-  `# Kopie platform.txt jadra Philhower rp2040:rp2040 ${philhowerVersion}: {runtime.platform.path} (slozka tohoto balicku)`,
-  `# je nahrazene {${CORE_PLATFORM_PATH}} = slozka jadra Philhower.`,
+  `# Kopie platform.txt jadra Philhower rp2040:rp2040 ${philhowerVersion}: v prekladu je {runtime.platform.path} (slozka tohoto`,
+  `# balicku) nahrazene {${CORE_PLATFORM_PATH}} = slozka jadra Philhower. Nahravani, hledani portu a ladeni (discovery.*,`,
+  '# pluggable_discovery.*, debug.*, tools.*) build.core.path neznaji - zustava v nich {runtime.platform.path} a potrebne',
+  '# soubory jadra (tools/uf2conv.py, espota.py, pluggable_discovery.py, pyserial, lib/<cip>/*.tcl) jsou kopie v balicku.',
   '',
   platform.trimEnd(),
   '',
@@ -124,8 +133,23 @@ platform = [
 ].join('\n');
 writeFileSync(join(versionDir, 'platform.txt'), platform);
 
-// ---- tools/check-core.py: kontrola verze jadra ----
+// ---- soubory jadra pro nahravani, hledani portu a ladeni ----
 mkdirSync(join(versionDir, 'tools'), { recursive: true });
+const skipCache = { filter: (source) => !source.includes('__pycache__') };
+for (const item of COPIED_FROM_CORE) {
+  rmSync(join(versionDir, item), { recursive: true, force: true });
+  cpSync(join(philhowerDir, item), join(versionDir, item), { recursive: true, ...skipCache });
+}
+for (const chip of readdirSync(join(philhowerDir, 'lib'), { withFileTypes: true })) {
+  if (!chip.isDirectory()) continue;
+  for (const file of readdirSync(join(philhowerDir, 'lib', chip.name))) {
+    if (!file.endsWith('.tcl')) continue;
+    mkdirSync(join(versionDir, 'lib', chip.name), { recursive: true });
+    cpSync(join(philhowerDir, 'lib', chip.name, file), join(versionDir, 'lib', chip.name, file));
+  }
+}
+
+// ---- tools/check-core.py: kontrola verze jadra ----
 writeFileSync(join(versionDir, 'tools', 'check-core.py'), `# Kontrola pred prekladem desky Toffi X27: prevzate jadro Philhower musi mit verzi, ze ktere je platform.txt balicku.
 # Vyrobeno skriptem tools/make-platform.mjs. Pouziti: python3 check-core.py <build.core.path> <pozadovana verze>
 import os

@@ -1,6 +1,8 @@
 # Platforma Toffi X27 - vyrobeno skriptem tools/make-platform.mjs, rucne neupravovat.
-# Kopie platform.txt jadra Philhower rp2040:rp2040 6.4.0: {runtime.platform.path} (slozka tohoto balicku)
-# je nahrazene {toffi.core.platform.path} = slozka jadra Philhower.
+# Kopie platform.txt jadra Philhower rp2040:rp2040 6.4.0: v prekladu je {runtime.platform.path} (slozka tohoto
+# balicku) nahrazene {toffi.core.platform.path} = slozka jadra Philhower. Nahravani, hledani portu a ladeni (discovery.*,
+# pluggable_discovery.*, debug.*, tools.*) build.core.path neznaji - zustava v nich {runtime.platform.path} a potrebne
+# soubory jadra (tools/uf2conv.py, espota.py, pluggable_discovery.py, pyserial, lib/<cip>/*.tcl) jsou kopie v balicku.
 
 # Copyright (c) 2021 Earle F. Philhower, III
 #
@@ -123,9 +125,9 @@ build.variantdefines=
 build.sdfatdefines=-DFILE_COPY_CONSTRUCTOR_SELECT=FILE_COPY_CONSTRUCTOR_PUBLIC -DUSE_UTF8_LONG_NAMES=1 -DDISABLE_FS_H_WARNING=1
 
 # Allow Pico boards to be auto-discovered by the IDE
-discovery.rp2040.pattern={runtime.tools.pqt-python3.path}/python3 -I "{toffi.core.platform.path}/tools/pluggable_discovery.py"
+discovery.rp2040.pattern={runtime.tools.pqt-python3.path}/python3 -I "{runtime.platform.path}/tools/pluggable_discovery.py"
 
-pluggable_discovery.rp2040.pattern="{runtime.tools.pqt-python3.path}/python3" -I "{toffi.core.platform.path}/tools/pluggable_discovery.py"
+pluggable_discovery.rp2040.pattern="{runtime.tools.pqt-python3.path}/python3" -I "{runtime.platform.path}/tools/pluggable_discovery.py"
 
 
 
@@ -186,7 +188,7 @@ debug.toolchain.prefix={build.toolchain}-
 debug.server=openocd
 debug.server.openocd.path={runtime.tools.pqt-openocd.path}/bin/openocd
 debug.server.openocd.scripts_dir={runtime.tools.pqt-openocd.path}/share/openocd/scripts/
-debug.server.openocd.script={toffi.core.platform.path}/lib/{build.chip}/{build.debugscript}
+debug.server.openocd.script={runtime.platform.path}/lib/{build.chip}/{build.debugscript}
 
 
 
@@ -201,8 +203,8 @@ tools.uf2conv.network_cmd={runtime.tools.pqt-python3.path}/python3
 tools.uf2conv.upload.protocol=uf2
 tools.uf2conv.upload.params.verbose=
 tools.uf2conv.upload.params.quiet=
-tools.uf2conv.upload.pattern="{cmd}" -I "{toffi.core.platform.path}/tools/uf2conv.py" --serial "{serial.port}" --family RP2040 --deploy "{build.path}/{build.project_name}.uf2"
-tools.uf2conv.upload.network_pattern="{network_cmd}" -I "{toffi.core.platform.path}/tools/espota.py" -i "{serial.port}" -p "{network.port}" "--auth={network.password}" -f "{build.path}/{build.project_name}.bin"
+tools.uf2conv.upload.pattern="{cmd}" -I "{runtime.platform.path}/tools/uf2conv.py" --serial "{serial.port}" --family RP2040 --deploy "{build.path}/{build.project_name}.uf2"
+tools.uf2conv.upload.network_pattern="{network_cmd}" -I "{runtime.platform.path}/tools/espota.py" -i "{serial.port}" -p "{network.port}" "--auth={network.password}" -f "{build.path}/{build.project_name}.bin"
 
 tools.uf2conv-network.cmd={runtime.tools.pqt-python3.path}/python3
 
@@ -210,7 +212,7 @@ tools.uf2conv-network.upload.protocol=uf2
 tools.uf2conv-network.upload.params.verbose=
 tools.uf2conv-network.upload.params.quiet=
 tools.uf2conv-network.upload.field.password=Password
-tools.uf2conv-network.upload.pattern="{cmd}" -I "{toffi.core.platform.path}/tools/espota.py" -i "{upload.port.address}" -p "{upload.port.properties.port}" "--auth={upload.field.password}" -f "{build.path}/{build.project_name}.bin"
+tools.uf2conv-network.upload.pattern="{cmd}" -I "{runtime.platform.path}/tools/espota.py" -i "{upload.port.address}" -p "{upload.port.properties.port}" "--auth={upload.field.password}" -f "{build.path}/{build.project_name}.bin"
 
 tools.picotool.cmd={runtime.tools.pqt-picotool.path}
 

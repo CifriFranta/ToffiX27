@@ -18,8 +18,8 @@
           },
           "url": "https://github.com/CifriFranta/ToffiX27/releases/download/v0.4.0/ToffiX27-0.4.0.zip",
           "archiveFileName": "ToffiX27-0.4.0.zip",
-          "checksum": "SHA-256:201285904c6440369e4f70cac58fbce59c297310a4e99dc448e607115b8cadee",
-          "size": "477098",
+          "checksum": "SHA-256:651ee6465a5111a37fa6277098b442bbf578353a4f2613b3336f46d9a8f944b0",
+          "size": "698694",
           "boards": [
             {
               "name": "Toffi X27"
