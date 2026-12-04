@@ -8,7 +8,8 @@ v seznamu desek přibude deska **Toffi X27** s pevným nastavením a knihovna **
 | Co | K čemu |
 |---|---|
 | `FW_ToffiX27_V<x.y.z>_RRMMDD/` | jedna verze balíčku (obsah, který se instaluje); verze podle správce desek, např. `V0.4.0` |
-| `…/boards.txt`, `…/platform.txt`, `…/tools/check-core.py` | deska Toffi X27; **vyrábí je `tools/make-platform.mjs`, ručně neupravovat** |
+| `…/boards.txt`, `…/platform.txt`, `…/programmers.txt`, `…/tools/`, `…/lib/` | deska Toffi X27; **vyrábí je `tools/make-platform.mjs`, ručně neupravovat** |
+| `tools/fs/` | předlohy skriptů souborového systému (`build-fs.py`, `upload-fs.py`), které `make-platform.mjs` kopíruje do verze |
 | `…/libraries/ToffiX27/src/` | firmware (knihovna `#include <ToffiX27.h>`) |
 | `…/libraries/ToffiX27/examples/` | ukázky (Soubor → Příklady → ToffiX27) |
 | `…/libraries/ToffiX27/extras/Stranka/` | zdroj stránky robota; do `src/WebFiles.h` ji převede `build-web.mjs` |
@@ -35,6 +36,11 @@ v seznamu desek přibude deska **Toffi X27** s pevným nastavením a knihovna **
   a stránky firmware mají v menu odkaz Rozcestník. Bez něj ukáže `/` stránku robota.
 - Ve vlastní stránce odkazovat **relativně** (`obrazek.png`, ne `/obrazek.png`) – absolutní adresa by vedla
   na stránky firmware.
+- **Nahrání souborového systému (od 0.5.1):** soubory dát do složky **`data/`** ve složce sketche. Při každém překladu
+  z ní balíček postaví obraz `<sketch>.fs.uf2` (bez `data/` nic). Nahrání: **Nástroje → Programátor → „Souborový systém
+  robota (data/)“** a pak **Projekt → Nahrát pomocí programátoru** (Ctrl+Shift+U); robot musí být připojený přes USB
+  a vybraný jeho port. Nahraje se celý souborový systém (co v `data/` není, zmizí); program v robotu zůstane,
+  robot se pak sám restartuje. Program se dál nahrává obyčejně (Ctrl+U).
 - Souborový systém se při startu jen připojí, **nikdy se neformátuje** (zápis do flash by zastavil tik na core 1);
   nenaformátovaný systém = žádná vlastní stránka. Kontrola `index.html` je jen při startu.
 

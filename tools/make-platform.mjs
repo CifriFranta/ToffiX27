@@ -11,7 +11,11 @@
 //   node make-platform.mjs "%LOCALAPPDATA%/Arduino15/packages/rp2040/hardware/rp2040/6.3.0" "../FW_ToffiX27_V0.04_261203" 0.4.0
 
 import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/// slozka nastroju (tools/ vedle tohoto skriptu) se sablonami skriptu balicku
+const TOOLS_DIR = dirname(fileURLToPath(import.meta.url));
 
 /// deska Philhoweru, ze ktere se vychazi
 const SOURCE_BOARD = 'rpipico2w';
@@ -129,8 +133,19 @@ platform = [
   '# pred prekladem overit, ze je nainstalovana verze jadra, ze ktere je tahle kopie platform.txt',
   `toffi.core.required=${philhowerVersion}`,
   'recipe.hooks.prebuild.1.pattern="{runtime.tools.pqt-python3.path}/python3" -I "{runtime.platform.path}/tools/check-core.py" "{build.core.path}" "{toffi.core.required}"',
+  '# po prekladu: ma-li sketch slozku data/, obraz souboroveho systemu <projekt>.fs.uf2 (tools/build-fs.py)',
+  'recipe.hooks.objcopy.postobjcopy.1.pattern="{runtime.tools.pqt-python3.path}/python3" -I "{runtime.platform.path}/tools/build-fs.py" "{build.source.path}" "{build.path}" "{build.project_name}" {build.fs_start} {build.fs_end} "{runtime.tools.pqt-mklittlefs.path}" "{runtime.tools.pqt-picotool.path}"',
+  '# programator "Souborovy system robota (data/)" (programmers.txt): nahraje obraz souboroveho systemu (tools/upload-fs.py)',
+  'tools.toffifs.cmd={runtime.tools.pqt-python3.path}/python3',
+  'tools.toffifs.program.params.verbose=',
+  'tools.toffifs.program.params.quiet=',
+  'tools.toffifs.program.pattern="{cmd}" -I "{runtime.platform.path}/tools/upload-fs.py" "{serial.port}" "{build.path}/{build.project_name}.fs.uf2"',
   '',
 ].join('\n');
+if (/^recipe\.hooks\.objcopy\.postobjcopy\./m.test(readFileSync(join(philhowerDir, 'platform.txt'), 'utf8'))) {
+  console.error('platform.txt Philhoweru uz ma recipe.hooks.objcopy.postobjcopy - upravit cislovani obrazu souboroveho systemu');
+  process.exit(1);
+}
 writeFileSync(join(versionDir, 'platform.txt'), platform);
 
 // ---- soubory jadra pro nahravani, hledani portu a ladeni ----
@@ -148,6 +163,19 @@ for (const chip of readdirSync(join(philhowerDir, 'lib'), { withFileTypes: true 
     cpSync(join(philhowerDir, 'lib', chip.name, file), join(versionDir, 'lib', chip.name, file));
   }
 }
+
+// ---- souborovy system robota: skripty a programator ----
+for (const script of ['build-fs.py', 'upload-fs.py']) {
+  cpSync(join(TOOLS_DIR, 'fs', script), join(versionDir, 'tools', script));
+}
+writeFileSync(join(versionDir, 'programmers.txt'), [
+  '# Programatory desky Toffi X27 - vyrobeno skriptem tools/make-platform.mjs, rucne neupravovat.',
+  '# Souborovy system robota: Projekt -> Nahrat pomoci programatoru nahraje obraz ze slozky data/ sketche.',
+  'toffifs.name=Souborovy system robota (data/)',
+  'toffifs.program.tool=toffifs',
+  'toffifs.program.tool.default=toffifs',
+  '',
+].join('\n'));
 
 // ---- tools/check-core.py: kontrola verze jadra ----
 writeFileSync(join(versionDir, 'tools', 'check-core.py'), `# Kontrola pred prekladem desky Toffi X27: prevzate jadro Philhower musi mit verzi, ze ktere je platform.txt balicku.

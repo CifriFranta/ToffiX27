@@ -1,0 +1,62 @@
+# Deska Toffi X27 - vyrobeno skriptem tools/make-platform.mjs, rucne neupravovat.
+# Vychazi z desky rpipico2w jadra Philhower rp2040:rp2040 6.4.0, volby menu napevno:
+#   flash=4194304_2097152 arch=arm freq=150 opt=Small os=none profile=Disabled rtti=Disabled stackprotect=Disabled exceptions=Disabled dbgport=Disabled dbglvl=None usbstack=picosdk wificountry=worldwide ipbtstack=ipv4onlybig uploadmethod=default
+
+toffix27.name=Toffi X27
+toffix27.vid.0=0x2e8a
+toffix27.pid.0=0xf00f
+toffix27.vid.1=0x2e8a
+toffix27.pid.1=0xf10f
+toffix27.upload_port.0.vid=0x2e8a
+toffix27.upload_port.0.pid=0xf00f
+toffix27.upload_port.1.vid=0x2e8a
+toffix27.upload_port.1.pid=0xf10f
+toffix27.build.usbvid=-DUSBD_VID=0x2e8a
+toffix27.build.usbpid=-DUSBD_PID=0xf00f
+toffix27.build.usbpwr=-DUSBD_MAX_POWER_MA=250
+toffix27.build.board=RASPBERRY_PI_PICO_2W
+toffix27.build.variant=rp2040:rpipico2w
+toffix27.upload.maximum_size=2088960
+toffix27.upload.wait_for_upload_port=true
+toffix27.upload.erase_cmd=
+toffix27.serial.disableDTR=false
+toffix27.serial.disableRTS=false
+toffix27.build.f_cpu=150000000L
+toffix27.build.led=
+toffix27.build.core=rp2040:rp2040
+toffix27.build.ldscript=memmap_default.ld
+toffix27.build.boot2=none
+toffix27.build.usb_manufacturer="Raspberry Pi"
+toffix27.build.usb_product="Pico 2W"
+toffix27.build.psram_length=0x000000
+toffix27.build.extra_flags=-DPICO_CYW43_SUPPORTED=1 -DCYW43_PIN_WL_DYNAMIC=1
+toffix27.build.flash_total=4194304
+toffix27.build.flash_length=2088960
+toffix27.build.eeprom_start=272621568
+toffix27.build.fs_start=270524416
+toffix27.build.fs_end=272621568
+toffix27.build.chip=rp2350
+toffix27.build.toolchain=arm-none-eabi
+toffix27.build.toolchainpkg=pqt-gcc
+toffix27.build.toolchainopts=-mcpu=cortex-m33 -mthumb -march=armv8-m.main+fp+dsp -mfloat-abi=softfp -mcmse
+toffix27.build.uf2family=--family rp2350-arm-s --abs-block
+toffix27.build.mcu=cortex-m33
+toffix27.build.flags.optimize=-Os
+toffix27.build.os=
+toffix27.build.flags.profile=
+toffix27.build.flags.rtti=-fno-rtti
+toffix27.build.flags.stackprotect=
+toffix27.build.flags.exceptions=-fno-exceptions
+toffix27.build.flags.libstdcpp=-lstdc++
+toffix27.build.debug_port=
+toffix27.build.debug_level=
+toffix27.build.usbstack_flags=
+toffix27.build.wificc=-DWIFICC=CYW43_COUNTRY_WORLDWIDE
+toffix27.build.libpicow=liblwip.a
+toffix27.build.libpicowdefs=-DLWIP_IPV6=0 -DLWIP_IPV4=1 -D__LWIP_MEMMULT=2
+toffix27.build.ram_length=512k
+toffix27.build.debugscript=picoprobe_cmsis_dap.tcl
+toffix27.upload.maximum_data_size=524288
+toffix27.upload.tool=uf2conv
+toffix27.upload.tool.default=uf2conv
+toffix27.upload.tool.network=uf2conv-network
