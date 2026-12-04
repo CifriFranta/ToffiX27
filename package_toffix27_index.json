@@ -11,6 +11,61 @@
         {
           "name": "Toffi X27",
           "architecture": "rp2040",
+          "version": "0.5.2",
+          "category": "Contributed",
+          "help": {
+            "online": ""
+          },
+          "url": "https://github.com/CifriFranta/ToffiX27/releases/download/v0.5.2/ToffiX27-0.5.2.zip",
+          "archiveFileName": "ToffiX27-0.5.2.zip",
+          "checksum": "SHA-256:b44b1b9c01b3de080a7fdc4a8f3b0c74b0c0a30d9df56b6bfab9e826544264ad",
+          "size": "436063",
+          "boards": [
+            {
+              "name": "Toffi X27"
+            }
+          ],
+          "toolsDependencies": [
+            {
+              "packager": "rp2040",
+              "version": "5.0.0-9576866",
+              "name": "pqt-gcc"
+            },
+            {
+              "packager": "rp2040",
+              "version": "5.0.0-9576866",
+              "name": "pqt-gcc-riscv"
+            },
+            {
+              "packager": "rp2040",
+              "version": "5.0.0-9576866",
+              "name": "pqt-mklittlefs"
+            },
+            {
+              "packager": "rp2040",
+              "version": "5.0.0-9576866",
+              "name": "pqt-pioasm"
+            },
+            {
+              "packager": "rp2040",
+              "version": "1.0.1-base-3a57aed-1",
+              "name": "pqt-python3"
+            },
+            {
+              "packager": "rp2040",
+              "version": "5.0.0-9576866",
+              "name": "pqt-openocd"
+            },
+            {
+              "packager": "rp2040",
+              "version": "5.0.0-9576866",
+              "name": "pqt-picotool"
+            }
+          ]
+        },
+        {
+          "name": "Toffi X27",
+          "architecture": "rp2040",
           "version": "0.5.1",
           "category": "Contributed",
           "help": {

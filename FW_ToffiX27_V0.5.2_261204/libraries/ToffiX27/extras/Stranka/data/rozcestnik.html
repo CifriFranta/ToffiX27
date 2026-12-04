@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Toffi X27</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Rozcestnik: robot ho ukaze na "/", kdyz je v jeho souborovem systemu vlastni stranka index.html.
+       Zahlavi stejne jako na strankach index.html a diag.html (hub.js). -->
+  <header class="topbar">
+    <div class="brand">
+      <h1>Toffi X27</h1>
+      <span class="firmware" id="robot-name"></span>
+    </div>
+    <nav class="nav">
+      <a href="index.html">Robot</a>
+      <a href="diag.html">Diagnostika</a>
+      <a href="/" class="on">Rozcestník</a>
+    </nav>
+    <div class="link-state">
+      <span class="wifi-bars" id="wifi-bars" title="Wi-Fi bez spojení"><span></span><span></span><span></span><span></span></span>
+      <span class="battery" id="battery-symbol" title="Baterie – bez spojení"><span></span><span></span><span></span><span></span></span>
+      <span class="connection" id="connection">Bez spojení</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="hub">
+      <a class="panel hub-tile" href="index.html">
+        <h2>Stránka robota</h2>
+        <p>Program, čidla, terminál a diagnostika robota.</p>
+      </a>
+      <a class="panel hub-tile" href="fs/index.html">
+        <h2>Vlastní stránka</h2>
+        <p>Stránka nahraná do souborového systému robota.</p>
+      </a>
+    </div>
+  </main>
+
+  <script src="battery.js"></script>
+  <script src="hub.js"></script>
+</body>
+</html>

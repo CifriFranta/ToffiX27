@@ -50,9 +50,11 @@ v seznamu desek přibude deska **Toffi X27** s pevným nastavením a knihovna **
    `https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json`
    a ve správci desek nainstalovat **Raspberry Pi Pico/RP2040/RP2350** ve verzi, kterou balíček vyžaduje (0.4.0: **6.4.0**).
 2. Deska Toffi X27 jedním ze dvou způsobů:
-   - **Správce desek** – přidat adresu seznamu verzí `package_toffix27_index.json` a nainstalovat „Toffi X27“.
-     Soubor `.zip` se stahuje jen přes `http(s)` (adresa `file:///` funguje pro seznam, ne pro `.zip`),
-     takže tahle cesta funguje až s balíčkem na webu (`build-package.mjs` s adresou webu).
+   - **Správce desek** – přidat adresu seznamu verzí
+     `https://raw.githubusercontent.com/CifriFranta/ToffiX27/main/package_toffix27_index.json` a nainstalovat „Toffi X27“.
+     Soubor `.zip` se stahuje jen přes `http(s)` (adresa `file:///` funguje pro seznam, ne pro `.zip`).
+     **Nová verze se nabídne až po obnovení seznamu:** IDE 2 ho stahuje jen při spuštění (restartovat IDE),
+     IDE 1.8 při otevření správce desek.
    - **Ručně ze složky** – obsah složky verze zkopírovat do `<složka sketchů>/hardware/toffix27/rp2040/`
      (např. `Dokumenty/Arduino/hardware/toffix27/rp2040/boards.txt`) a Arduino restartovat. Najednou jen jedna verze.
 3. Vybrat desku **Toffi X27**, otevřít Soubor → Příklady → ToffiX27 → ToffiX27_Demo.
