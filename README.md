@@ -26,6 +26,18 @@ v seznamu desek přibude deska **Toffi X27** s pevným nastavením a knihovna **
 - Program se píše do `setup1()` a `loop1()` (běží na core 1); `setup()` a `loop()` pro core 0 (Wi-Fi a stránka)
   jsou v knihovně a ve sketchi se nepíšou.
 
+## Stránky robota a vlastní stránka (od 0.5.0)
+
+- Stránky firmware jsou vložené v programu: `/index.html` (robot), `/diag.html` (diagnostika).
+- Soubory nahrané do souborového systému robota (LittleFS, 2 MB) jsou na adresách **`/fs/…`**
+  (soubor `/index.html` souborového systému = `http://<robot>/fs/index.html`).
+- Když je v souborovém systému **`index.html`**, ukáže `/` **rozcestník** (Stránka robota / Vlastní stránka)
+  a stránky firmware mají v menu odkaz Rozcestník. Bez něj ukáže `/` stránku robota.
+- Ve vlastní stránce odkazovat **relativně** (`obrazek.png`, ne `/obrazek.png`) – absolutní adresa by vedla
+  na stránky firmware.
+- Souborový systém se při startu jen připojí, **nikdy se neformátuje** (zápis do flash by zastavil tik na core 1);
+  nenaformátovaný systém = žádná vlastní stránka. Kontrola `index.html` je jen při startu.
+
 ## Instalace
 
 1. V Arduinu (Soubor → Předvolby → Další adresy správce desek) přidat adresu jádra Philhower
