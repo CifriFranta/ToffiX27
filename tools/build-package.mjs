@@ -49,7 +49,7 @@ function property(file, key) {
 const platformFile = join(versionDir, 'platform.txt');
 const version = property(platformFile, 'version');
 const platformName = property(platformFile, 'name');
-const coreRequired = property(platformFile, 'toffi.core.required');
+const coreRequired = property(platformFile, 'toffi.core.philhower');   // jadro Philhower, ze ktereho je balicek (od 0.5.7)
 const libraryVersion = property(join(versionDir, 'libraries', 'ToffiX27', 'library.properties'), 'version');
 
 // Nazev slozky, platform.txt a knihovna musi mit stejnou verzi.
@@ -65,23 +65,44 @@ const boards = readFileSync(join(versionDir, 'boards.txt'), 'utf8')
   .filter(Boolean)
   .map((match) => ({ name: match[1].trim() }));
 
-// Nastroje jadra Philhower v pozadovane verzi.
+// Nastroje (od 0.5.7): ty z jadra Philhower dane verze, ktere platform.txt balicku opravdu pouziva ({runtime.tools.<jmeno>.path}
+// a prekladac {build.toolchainpkg}); jejich popisy se soubory ke stazeni se zkopiruji do seznamu Toffi X27, takze spravce desek
+// je nainstaluje s balickem a jadro Philhower (ani jeho adresa v predvolbach) neni potreba.
 if (!existsSync(PHILHOWER_INDEX)) {
   console.error(`Chybi seznam verzi Philhoweru: ${PHILHOWER_INDEX}`);
   process.exit(1);
 }
-let toolsDependencies = null;
-for (const pkg of JSON.parse(readFileSync(PHILHOWER_INDEX, 'utf8')).packages) {
-  for (const platform of pkg.platforms) {
-    if (pkg.name === 'rp2040' && platform.architecture === 'rp2040' && platform.version === coreRequired) {
-      toolsDependencies = platform.toolsDependencies;
-    }
-  }
-}
-if (!toolsDependencies) {
+const philhowerPackage = JSON.parse(readFileSync(PHILHOWER_INDEX, 'utf8')).packages.find((p) => p.name === 'rp2040');
+const philhowerPlatform = philhowerPackage?.platforms.find((p) => p.architecture === 'rp2040' && p.version === coreRequired);
+if (!philhowerPlatform) {
   console.error(`V seznamu Philhoweru neni jadro rp2040 ${coreRequired}`);
   process.exit(1);
 }
+const usedTools = new Set([...readFileSync(platformFile, 'utf8').matchAll(/\{runtime\.tools\.([A-Za-z0-9_-]+)\.path\}/g)].map((m) => m[1]));
+for (const line of readFileSync(join(versionDir, 'boards.txt'), 'utf8').split(/\r?\n/)) {
+  const toolchain = line.match(/^[^.#]+\.build\.toolchainpkg=(.*)$/);
+  if (toolchain) usedTools.add(toolchain[1].trim());
+}
+const toolsDependencies = philhowerPlatform.toolsDependencies
+  .filter((tool) => usedTools.has(tool.name))
+  .map((tool) => ({ packager: PACKAGE_NAME, name: tool.name, version: tool.version }));
+// Soubory nastroju z vlastni kopie: vydani "nastroje" ve stejnem repozitari jako balicek (tools/mirror-tools.mjs je stahne,
+// pak se nahraji na GitHub); bez adresy webu slozka dist/nastroje. Soubory a kontrolni soucty jsou stejne jako u Philhoweru.
+const TOOLS_RELEASE = 'nastroje';
+const toolsBaseUrl = baseUrlArg
+  ? baseUrlArg.replace(/\/+$/, '').replace(/\/[^/]+$/, '/' + TOOLS_RELEASE + '/')
+  : pathToFileURL(join(DIST_DIR, TOOLS_RELEASE)).href + '/';
+const toolDefinitions = toolsDependencies.map((dependency) => {
+  const definition = philhowerPackage.tools.find((tool) => tool.name === dependency.name && tool.version === dependency.version);
+  if (!definition) {
+    console.error(`V seznamu Philhoweru chybi nastroj ${dependency.name} ${dependency.version}`);
+    process.exit(1);
+  }
+  return {
+    ...definition,
+    systems: definition.systems.map((system) => ({ ...system, url: toolsBaseUrl + system.archiveFileName })),
+  };
+});
 
 // Zip: jedna korenova slozka s obsahem verze (spravce desek ji pri instalaci odstrani).
 mkdirSync(DIST_DIR, { recursive: true });
@@ -114,6 +135,10 @@ const index = existsSync(INDEX_FILE)
 const pkg = index.packages.find((p) => p.name === PACKAGE_NAME);
 pkg.platforms = pkg.platforms.filter((p) => p.version !== version);
 pkg.platforms.push(platformEntry);
+// nastroje balicku (stejny nastroj a verze jen jednou, s adresami vlastni kopie)
+pkg.tools = (pkg.tools || []).filter((tool) =>
+  !toolDefinitions.some((definition) => definition.name === tool.name && definition.version === tool.version));
+pkg.tools.push(...toolDefinitions);
 const numeric = (v) => v.split('.').map(Number);
 pkg.platforms.sort((a, b) => {
   const [x, y] = [numeric(a.version), numeric(b.version)];
@@ -123,5 +148,6 @@ pkg.platforms.sort((a, b) => {
 writeFileSync(INDEX_FILE, JSON.stringify(index, null, 2) + '\n');
 
 console.log(`Zabaleno: dist/${archiveFileName} (${platformEntry.size} B, ${checksum})`);
+console.log('Nastroje: ' + toolsDependencies.map((tool) => `${tool.name} ${tool.version}`).join(', '));
 console.log(`Seznam verzi: ${INDEX_FILE}`);
 console.log(`Adresa pro spravce desek: ${pathToFileURL(INDEX_FILE).href}`);
