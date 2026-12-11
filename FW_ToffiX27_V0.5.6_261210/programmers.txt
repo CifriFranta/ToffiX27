@@ -1,0 +1,5 @@
+# Programatory desky Toffi X27 - vyrobeno skriptem tools/make-platform.mjs, rucne neupravovat.
+# Souborovy system robota: Projekt -> Nahrat pomoci programatoru nahraje obraz ze slozky data/ sketche.
+toffifs.name=Souborovy system robota (data/)
+toffifs.program.tool=toffifs
+toffifs.program.tool.default=toffifs

@@ -1,0 +1,18 @@
+; Adresa multiplexeru desky cidel pro cteni na pozadi (SensorScan.cpp): po startu postupne adresy 0..15 na 4 pinech
+; (GPIO_B0..B3 vedle sebe), kazda drzena presne stejne dlouho jako ADC udela 4 prevody.
+;
+; Takt PIO = takt ADC (oba ze systemovych hodin / 4), takze adresa a prevody ADC drzi fazi.
+; Start: procesor zapise do TX FIFO pocet taktu cekani Y; doba jedne adresy = Y + 4 takty.
+; Piny: OUT pins = GPIO_B0..B3 (mov pins zapisuje na OUT piny).
+
+.program sensor_mux
+.wrap_target
+    pull block          ; ceka na start, OSR = Y
+    set x, 15           ; 16 kanalu, X odpocitava 15..0
+channel:
+    mov pins, ~x        ; adresa = 15 - X: 0, 1, 2 ... 15
+    mov y, osr          ; cekani na prevody ADC tohoto kanalu
+hold:
+    jmp y-- hold
+    jmp x-- channel
+.wrap

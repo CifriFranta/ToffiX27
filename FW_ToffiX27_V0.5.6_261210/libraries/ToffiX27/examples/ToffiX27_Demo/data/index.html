@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pod robotem</title>
+<style>
+  /* Vlastní stránka robota Toffi X27 – soubor index.html ve složce data/ sketche (souborový systém robota).
+     Jen systémová písma a relativní odkazy; data z robota přes WebSocket na portu 81. */
+  :root {
+    --board: #eef1f3;     /* bílá deska dráhy */
+    --tape: #15181b;      /* černá páska čáry */
+    --grid: #c9d0d5;      /* spáry a linky */
+    --muted: #5d676e;     /* vedlejší text */
+    --petg: #f2862e;      /* oranžová PETG robota */
+    --ok: #2e9e6a;
+    --bad: #d2473f;
+    --display: "Bahnschrift", "DIN Alternate", "Segoe UI", system-ui, sans-serif;
+    --text: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scrollbar-gutter: stable; }
+  body { margin: 0; background: var(--board); color: var(--tape); font: 16px/1.5 var(--text); }
+  .page { max-width: 1100px; margin: 0 auto; padding: 24px 28px 48px; }
+
+  .top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+  .back { color: var(--muted); text-decoration: none; font-size: 15px; }
+  .back:hover, .back:focus-visible { color: var(--tape); text-decoration: underline; }
+  .state { font-size: 15px; color: var(--muted); }
+  .state.is-online { color: var(--ok); }
+
+  h1 { font: 700 clamp(44px, 9vw, 104px)/0.95 var(--display); font-stretch: 75%; letter-spacing: -0.01em; margin: 28px 0 6px; }
+  .lead { margin: 0 0 32px; color: var(--muted); max-width: 60ch; }
+
+  /* Pruh podlahy: 16 čidel zleva doprava jako pohled shora (čidlo 15 vlevo, 0 vpravo) */
+  .floor { display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px; height: clamp(90px, 16vw, 170px);
+    padding: 3px; background: var(--grid); border-radius: 6px; }
+  .floor span { background: var(--board); border-radius: 3px; transition: background-color 0.12s linear; }
+  .track { position: relative; height: 34px; margin-top: 6px; }
+  .marker { position: absolute; top: 0; left: 50%; width: 0; height: 0; transform: translateX(-50%);
+    border-left: 13px solid transparent; border-right: 13px solid transparent; border-bottom: 20px solid var(--petg);
+    transition: left 0.12s linear, opacity 0.2s; }
+  .marker.is-lost { opacity: 0.25; }
+  .where { font: 600 26px var(--display); margin: 4px 0 40px; }
+
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-top: 2px solid var(--tape); }
+  .facts div { padding: 14px 18px 16px 0; border-right: 1px solid var(--grid); }
+  .facts div + div { padding-left: 18px; }
+  .facts div:last-child { border-right: 0; }
+  .facts dt { color: var(--muted); font-size: 14px; }
+  .facts dd { margin: 2px 0 0; font: 600 30px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+  .facts small { font: 400 15px var(--text); color: var(--muted); }
+
+  .howto { margin-top: 44px; color: var(--muted); font-size: 15px; max-width: 70ch; }
+  code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 0.92em; }
+
+  @media (max-width: 700px) {
+    .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .facts div:nth-child(2) { border-right: 0; }
+    .facts div:nth-child(3) { padding-left: 0; }
+    .facts div:nth-child(n+3) { border-top: 1px solid var(--grid); }
+  }
+  @media (prefers-reduced-motion: reduce) { .floor span, .marker { transition: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <a class="back" href="../">Zpět na rozcestník</a>
+    <span class="state" id="state">Bez spojení</span>
+  </div>
+
+  <h1 id="name">Toffi X27</h1>
+  <p class="lead">Co právě vidí čidla pod robotem: světlá políčka jsou dráha, tmavá páska čáry.</p>
+
+  <div class="floor" id="floor" aria-label="Čidla čáry zleva doprava"></div>
+  <div class="track"><div class="marker" id="marker"></div></div>
+  <p class="where" id="where">Čekám na robota</p>
+
+  <dl class="facts">
+    <div><dt>Baterie</dt><dd id="battery">–</dd></div>
+    <div><dt>Program</dt><dd id="program">–</dd></div>
+    <div><dt>Signál Wi-Fi</dt><dd id="rssi">–</dd></div>
+    <div><dt>Tlačítko</dt><dd id="button">–</dd></div>
+  </dl>
+
+  <p class="howto">Tahle stránka je soubor <code>index.html</code> ve složce <code>data/</code> sketche. Uprav ho a nahraj
+    do robota: Nástroje → Programátor → Souborový systém robota (data/), pak Projekt → Nahrát pomocí programátoru.</p>
+</div>
+
+<script>
+  // Stav robota přichází po WebSocketu (port 81) 10× za sekundu; každou sekundu "ping", jinak robot spojení zavře.
+  const SENSOR_COUNT = 16;
+  const STALE_MS = 1500;
+  const floor = document.getElementById('floor');
+  for (let i = 0; i < SENSOR_COUNT; i++) floor.appendChild(document.createElement('span'));
+  const cells = [...floor.children];   // vlevo čidlo 15, vpravo čidlo 0
+  let socket = null;
+  let lastStatusMs = 0;
+
+  // Odstín políčka podle hodnoty čidla 0 (tma, páska) až 1000 (světlo, dráha).
+  function cellColor(value) {
+    const light = Math.max(0, Math.min(1, value / 1000));
+    const channel = Math.round(21 + light * (238 - 21));
+    return `rgb(${channel}, ${channel + 3}, ${channel + 5})`;
+  }
+
+  function show(status) {
+    lastStatusMs = Date.now();
+    document.getElementById('state').textContent = 'Připojeno';
+    document.getElementById('state').classList.add('is-online');
+    document.getElementById('name').textContent = status.name;
+    status.sensors.forEach((value, k) => { cells[SENSOR_COUNT - 1 - k].style.backgroundColor = cellColor(value); });
+    const marker = document.getElementById('marker');
+    marker.style.left = (50 + status.position / 2) + '%';   // poloha -100 vlevo až 100 vpravo
+    marker.classList.toggle('is-lost', !status.lineVisible);
+    document.getElementById('where').textContent = !status.lineVisible ? 'Čáru nevidím'
+      : Math.abs(status.position) < 10 ? 'Čára je uprostřed'
+      : status.position < 0 ? 'Čára je vlevo' : 'Čára je vpravo';
+    document.getElementById('battery').innerHTML = (status.batteryMv / 1000).toFixed(2).replace('.', ',') + ' <small>V</small>';
+    document.getElementById('program').innerHTML = status.program + ' <small>' + (status.running ? 'jede' : 'stojí') + '</small>';
+    document.getElementById('rssi').innerHTML = status.rssi ? status.rssi + ' <small>dBm</small>' : '–';
+    document.getElementById('button').textContent = status.button ? 'stisknuto' : 'puštěno';
+  }
+
+  function connect() {
+    const ws = new WebSocket('ws://' + location.hostname + ':81/');
+    socket = ws;
+    ws.onmessage = event => {
+      if (ws !== socket) return;
+      let message;
+      try { message = JSON.parse(event.data); } catch (e) { return; }
+      if (message.type === 'status') show(message);
+    };
+    ws.onclose = () => { if (ws === socket) socket = null; };
+  }
+
+  setInterval(() => {
+    const age = Date.now() - lastStatusMs;
+    if (age > STALE_MS) {
+      document.getElementById('state').textContent = 'Bez spojení';
+      document.getElementById('state').classList.remove('is-online');
+    }
+    if (!socket || (age > 3000 && socket.readyState !== WebSocket.CONNECTING)) {
+      if (socket) socket.close();
+      lastStatusMs = Date.now() - STALE_MS;
+      connect();
+    }
+  }, 500);
+  setInterval(() => { if (socket && socket.readyState === WebSocket.OPEN) socket.send('ping'); }, 1000);
+</script>
+</body>
+</html>

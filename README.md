@@ -27,6 +27,26 @@ v seznamu desek přibude deska **Toffi X27** s pevným nastavením a knihovna **
 - Program se píše do `setup1()` a `loop1()` (běží na core 1); `setup()` a `loop()` pro core 0 (Wi-Fi a stránka)
   jsou v knihovně a ve sketchi se nepíšou.
 
+## Verze firmware ve sketchi (od 0.5.3)
+
+Hned pod `#include <ToffiX27.h>` napsat `TOFFIX27_REQUIRE(0, 5, 3);` (verze, pro kterou je sketch psaný). S jinou verzí desky
+Toffi X27 překlad skončí hláškou, kterou verzi nainstalovat; čísla verze dosazuje deska (`TOFFIX27_VERSION_MAJOR/MINOR/PATCH`,
+`TOFFIX27_VERSION_TEXT`). Sketch přeložený pro jinou desku než Toffi X27 skončí chybou s návodem.
+
+## Program s pevným taktem (od 0.5.3)
+
+`Robot.waitTick()` na začátku `loop1()` počká na konec dalšího tiku obsluhy (2 ms) a vrátí, kolik tiků od minulého volání
+proběhlo (1 = krok stihl tik). Krok programu pak pracuje s čerstvými daty z tiku; výkon motorů nastavený v kroku provede
+až další tik.
+
+## Datový kanál program ↔ stránka (od 0.5.3)
+
+- Program: `Wifi.writeData(data, délka)` pošle zprávu (nejvýš `ToffiWifi::DATA_MAX` = 4096 B) všem otevřeným stránkám,
+  `Wifi.dataAvailable()` vrátí délku další zprávy od stránky, `Wifi.readData(buffer, velikost)` ji přečte. Nic z toho nečeká:
+  plná fronta (32 kB ven, 8 kB dovnitř) zprávu odmítne (`writeData` vrátí `false`); bez otevřené stránky se zprávy zahazují.
+- Stránka: stejné spojení WebSocket jako stav (port 81), `ws.binaryType = 'arraybuffer'`; zprávy programu jsou binární rámce
+  (jedna zpráva = jeden rámec), zprávu programu pošle `ws.send(ArrayBuffer / Uint8Array)`. Textové rámce dál nesou stav a terminál.
+
 ## Stránky robota a vlastní stránka (od 0.5.0)
 
 - Stránky firmware jsou vložené v programu: `/index.html` (robot), `/diag.html` (diagnostika).
@@ -43,8 +63,22 @@ v seznamu desek přibude deska **Toffi X27** s pevným nastavením a knihovna **
   robot se pak sám restartuje. Program se dál nahrává obyčejně (Ctrl+U).
 - Souborový systém se při startu jen připojí, **nikdy se neformátuje** (zápis do flash by zastavil tik na core 1);
   nenaformátovaný systém = žádná vlastní stránka. Kontrola `index.html` je jen při startu.
+- **Soubory přes Wi-Fi (od 0.5.5):** stránka robota **Soubory** – přetáhnout složku `data/` (stejná jména se přepíšou,
+  ostatní zůstanou), mazání; jen ve stoji.
+
+## Nahrání programu přes Wi-Fi (od 0.5.6)
+
+- Při každém překladu (Ověřit i Nahrát) uloží balíček přeložený program do složky **`build/`** ve složce sketche:
+  `<sketch>.bin` a zabalený `<sketch>.bin.gz` (asi třetinový, robot ho rozbalí sám).
+- Na stránce robota **Soubory → Nahrát program** přetáhnout složku `build/` (vybere se `.bin.gz`) nebo jeden soubor.
+  Robot zkontroluje začátek souboru (jiný soubor odmítne a nic nepřepíše), uloží ho, restartuje se a zavaděč jádra
+  program přepíše; stránka počká, až se robot vrátí (asi 10 s). Jen ve stoji; při slabé baterii stránka varuje.
+- **Poprvé** se verze 0.5.6 nahrává přes USB – starší verze program přes Wi-Fi přijmout neumí.
+- Složku `build/` nedávat do gitu (dá se kdykoli přeložit znovu).
 
 ## Instalace
+
+Jednoduchý návod krok za krokem: [INSTALACE.md](INSTALACE.md).
 
 1. V Arduinu (Soubor → Předvolby → Další adresy správce desek) přidat adresu jádra Philhower
    `https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json`

@@ -87,6 +87,10 @@ for (const [menu, options] of menuOptions) {
   for (const [key, value] of options.get(option)) properties.set(key, value);
 }
 properties.set('name', BOARD_NAME);
+// Verze balicku do prekladu (TOFFIX27_REQUIRE v ToffiX27.h) - vzdy souhlasi s verzi desky ve spravci desek.
+const [versionMajor, versionMinor, versionPatch] = packageVersion.split('.');
+const versionFlags = `-DTOFFIX27_VERSION_MAJOR=${versionMajor} -DTOFFIX27_VERSION_MINOR=${versionMinor} -DTOFFIX27_VERSION_PATCH=${versionPatch}`;
+properties.set('build.extra_flags', [properties.get('build.extra_flags'), versionFlags].filter(Boolean).join(' '));
 properties.set('build.core', 'rp2040:' + base.get('build.core'));          // jadro Philhoweru
 properties.set('build.variant', 'rp2040:' + base.get('build.variant'));    // varianta Philhoweru
 
@@ -135,6 +139,8 @@ platform = [
   'recipe.hooks.prebuild.1.pattern="{runtime.tools.pqt-python3.path}/python3" -I "{runtime.platform.path}/tools/check-core.py" "{build.core.path}" "{toffi.core.required}"',
   '# po prekladu: ma-li sketch slozku data/, obraz souboroveho systemu <projekt>.fs.uf2 (tools/build-fs.py)',
   'recipe.hooks.objcopy.postobjcopy.1.pattern="{runtime.tools.pqt-python3.path}/python3" -I "{runtime.platform.path}/tools/build-fs.py" "{build.source.path}" "{build.path}" "{build.project_name}" {build.fs_start} {build.fs_end} "{runtime.tools.pqt-mklittlefs.path}" "{runtime.tools.pqt-picotool.path}"',
+  '# po prekladu: program do slozky build/ sketche jako <sketch>.bin a .bin.gz pro nahrani pres Wi-Fi (tools/export-bin.py, od 0.5.6)',
+  'recipe.hooks.objcopy.postobjcopy.2.pattern="{runtime.tools.pqt-python3.path}/python3" -I "{runtime.platform.path}/tools/export-bin.py" "{build.source.path}" "{build.path}" "{build.project_name}"',
   '# programator "Souborovy system robota (data/)" (programmers.txt): nahraje obraz souboroveho systemu (tools/upload-fs.py)',
   'tools.toffifs.cmd={runtime.tools.pqt-python3.path}/python3',
   'tools.toffifs.program.params.verbose=',
@@ -165,7 +171,7 @@ for (const chip of readdirSync(join(philhowerDir, 'lib'), { withFileTypes: true 
 }
 
 // ---- souborovy system robota: skripty a programator ----
-for (const script of ['build-fs.py', 'upload-fs.py']) {
+for (const script of ['build-fs.py', 'upload-fs.py', 'export-bin.py']) {
   cpSync(join(TOOLS_DIR, 'fs', script), join(versionDir, 'tools', script));
 }
 writeFileSync(join(versionDir, 'programmers.txt'), [
